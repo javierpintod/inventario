@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENA - Verificación de Inventario de Ambientes</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sena: {
+                            green: '#39A900',
+                            darkGreen: '#2e8600',
+                            navy: '#00324D',
+                            light: '#F8FAF8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .tab-btn.active {
+            border-bottom: 3px solid #39A900;
+            color: #39A900;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar Superior Institucional -->
+    <header class="bg-sena-navy text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-full bg-sena-green flex items-center justify-center font-bold text-white text-xl shadow">
+                        <i class="fa-solid fa-boxes-stacked"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold block">SENA SACB</span>
+                        <h1 class="text-base sm:text-lg font-bold leading-tight">Inventario de Ambientes de Formación</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3 text-xs sm:text-sm">
+                    <span id="badge-fecha" class="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-slate-800 text-slate-200 border border-slate-700">
+                        <i class="fa-regular fa-calendar mr-1.5 text-sena-green"></i> <span id="fecha-actual-text">--/--/----</span>
+                    </span>
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-medium border border-emerald-500/30">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Sistema en Línea
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de selección de Ambiente de Formación -->
+        <div class="bg-slate-900/70 border-t border-slate-800 px-4 sm:px-6 lg:px-8 py-2.5">
+            <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div class="flex items-center space-x-2">
+                    <span class="text-slate-400 font-medium">Ambiente Activo:</span>
+                    <select id="select-ambiente" class="bg-slate-800 border border-slate-700 text-white rounded px-2.5 py-1 focus:ring-2 focus:ring-sena-green focus:outline-none font-semibold text-xs sm:text-sm">
+                        <option value="1">AMBIENTE NTIC INDUSTRIA.V.02. 2023 (Cuentadante: 419527100000197)</option>
+                    </select>
+                </div>
+                <div class="text-slate-300 flex items-center space-x-4">
+                    <span><strong class="text-slate-400 font-normal">Centro:</strong> <span id="lbl-centro">CENTRO MULTISECTORIAL NORTE - HUILA</span></span>
+                    <span><strong class="text-slate-400 font-normal">Regional:</strong> Huila (41)</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Pestañas de Navegación -->
+    <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-16 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex space-x-4 sm:space-x-8 overflow-x-auto text-sm">
+                <button onclick="cambiarTab('tab-dashboard')" id="btn-tab-dashboard" class="tab-btn active py-3.5 px-2 flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Tablero Diario</span>
+                </button>
+                <button onclick="cambiarTab('tab-verificacion')" id="btn-tab-verificacion" class="tab-btn py-3.5 px-2 flex items-center space-x-2 whitespace-nowrap text-slate-500 hover:text-slate-700">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>Realizar Verificación</span>
+                </button>
+                <button onclick="cambiarTab('tab-inventario')" id="btn-tab-inventario" class="tab-btn py-3.5 px-2 flex items-center space-x-2 whitespace-nowrap text-slate-500 hover:text-slate-700">
+                    <i class="fa-solid fa-cubes"></i>
+                    <span>Bienes Asignados</span>
+                </button>
+                <button onclick="cambiarTab('tab-novedades')" id="btn-tab-novedades" class="tab-btn py-3.5 px-2 flex items-center space-x-2 whitespace-nowrap text-slate-500 hover:text-slate-700">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Bitácora de Novedades</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+        <!-- ================= PESTAÑA 1: TABLERO DIARIO ================= -->
+        <section id="tab-dashboard" class="space-y-6">
+            <!-- Tarjetas de métricas -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs text-slate-500 font-medium uppercase">Total Bienes en Aula</div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="metric-total-bienes" class="text-2xl sm:text-3xl font-bold text-slate-900">--</span>
+                        <span class="p-2 rounded-lg bg-blue-50 text-blue-600"><i class="fa-solid fa-database"></i></span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs text-slate-500 font-medium uppercase">Verificaciones Hoy</div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="metric-verificaciones-hoy" class="text-2xl sm:text-3xl font-bold text-sena-green">0 / 3</span>
+                        <span class="p-2 rounded-lg bg-emerald-50 text-sena-green"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs text-slate-500 font-medium uppercase">Bienes Conformes</div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="metric-conformes" class="text-2xl sm:text-3xl font-bold text-emerald-600">--</span>
+                        <span class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i class="fa-solid fa-check-circle"></i></span>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="text-xs text-slate-500 font-medium uppercase">Novedades del Día</div>
+                    <div class="mt-2 flex items-baseline justify-between">
+                        <span id="metric-novedades" class="text-2xl sm:text-3xl font-bold text-amber-600">--</span>
+                        <span class="p-2 rounded-lg bg-amber-50 text-amber-600"><i class="fa-solid fa-circle-exclamation"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ciclo Diario: 3 Franjas Obligatorias -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-day text-sena-green"></i> Ciclo de Verificación Diaria (3 Turnos)
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Control de apertura, cambio de jornada y entrega/cierre del ambiente de formación</p>
+                    </div>
+                    <button onclick="abrirNuevaVerificacion()" class="inline-flex items-center justify-center px-4 py-2 bg-sena-green hover:bg-sena-darkGreen text-white rounded-lg text-sm font-semibold shadow transition">
+                        <i class="fa-solid fa-plus mr-2"></i> Registrar Turno
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-6">
+                    <!-- Franja Mañana -->
+                    <div id="card-franja-MANANA" class="border rounded-xl p-5 bg-slate-50 border-slate-200 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-sm"><i class="fa-solid fa-sun"></i></span>
+                                <h3 class="font-bold text-slate-800">Franja Mañana</h3>
+                            </div>
+                            <span id="badge-MANANA" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">Pendiente</span>
+                        </div>
+                        <div class="my-4 text-xs space-y-1.5 text-slate-600">
+                            <p><i class="fa-solid fa-user-tie w-4 text-slate-400"></i> <span id="inst-MANANA">Sin asignar</span></p>
+                            <p><i class="fa-regular fa-clock w-4 text-slate-400"></i> <span id="hora-MANANA">06:00 - 12:00</span></p>
+                            <p><i class="fa-solid fa-shield-halved w-4 text-slate-400"></i> <span id="obs-MANANA">Sin registro aún</span></p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-200 flex justify-between items-center text-xs">
+                            <span id="tot-MANANA" class="font-semibold text-slate-500">0 novedades</span>
+                            <button onclick="seleccionarFranjaParaRegistro('MANANA')" class="text-sena-green hover:underline font-semibold flex items-center gap-1">
+                                <span>Verificar</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Franja Tarde -->
+                    <div id="card-franja-TARDE" class="border rounded-xl p-5 bg-slate-50 border-slate-200 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-8 h-8 rounded-full bg-orange-100 text-orange-700 flex items-center justify-center text-sm"><i class="fa-solid fa-cloud-sun"></i></span>
+                                <h3 class="font-bold text-slate-800">Franja Tarde</h3>
+                            </div>
+                            <span id="badge-TARDE" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">Pendiente</span>
+                        </div>
+                        <div class="my-4 text-xs space-y-1.5 text-slate-600">
+                            <p><i class="fa-solid fa-user-tie w-4 text-slate-400"></i> <span id="inst-TARDE">Sin asignar</span></p>
+                            <p><i class="fa-regular fa-clock w-4 text-slate-400"></i> <span id="hora-TARDE">12:00 - 18:00</span></p>
+                            <p><i class="fa-solid fa-shield-halved w-4 text-slate-400"></i> <span id="obs-TARDE">Sin registro aún</span></p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-200 flex justify-between items-center text-xs">
+                            <span id="tot-TARDE" class="font-semibold text-slate-500">0 novedades</span>
+                            <button onclick="seleccionarFranjaParaRegistro('TARDE')" class="text-sena-green hover:underline font-semibold flex items-center gap-1">
+                                <span>Verificar</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Franja Noche -->
+                    <div id="card-franja-NOCHE" class="border rounded-xl p-5 bg-slate-50 border-slate-200 flex flex-col justify-between relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm"><i class="fa-solid fa-moon"></i></span>
+                                <h3 class="font-bold text-slate-800">Franja Noche</h3>
+                            </div>
+                            <span id="badge-NOCHE" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">Pendiente</span>
+                        </div>
+                        <div class="my-4 text-xs space-y-1.5 text-slate-600">
+                            <p><i class="fa-solid fa-user-tie w-4 text-slate-400"></i> <span id="inst-NOCHE">Sin asignar</span></p>
+                            <p><i class="fa-regular fa-clock w-4 text-slate-400"></i> <span id="hora-NOCHE">18:00 - 22:00</span></p>
+                            <p><i class="fa-solid fa-shield-halved w-4 text-slate-400"></i> <span id="obs-NOCHE">Sin registro aún</span></p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-200 flex justify-between items-center text-xs">
+                            <span id="tot-NOCHE" class="font-semibold text-slate-500">0 novedades</span>
+                            <button onclick="seleccionarFranjaParaRegistro('NOCHE')" class="text-sena-green hover:underline font-semibold flex items-center gap-1">
+                                <span>Verificar</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 2: REALIZAR VERIFICACIÓN ================= -->
+        <section id="tab-verificacion" class="space-y-6 hidden">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Formato de Verificación de Turno</h2>
+                        <p class="text-xs text-slate-500">Constatación física de bienes y reporte de novedades por excepción</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="marcarTodosConformes()" class="px-3.5 py-1.5 text-xs bg-emerald-50 text-sena-darkGreen border border-emerald-300 rounded-lg font-semibold hover:bg-emerald-100 transition">
+                            <i class="fa-solid fa-check-double mr-1.5"></i> Marcar Todo Conforme
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cabecera de la Verificación -->
+                <form id="form-verificacion" onsubmit="enviarVerificacion(event)" class="mt-5 space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Instructor a Cargo:</label>
+                            <select id="form-instructor" required class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-sena-green focus:bg-white">
+                                <option value="1">Carlos Alberto Pérez (CC 1075234567)</option>
+                                <option value="2">María Fernanda Gómez (CC 1075890123)</option>
+                                <option value="3">Juan Carlos Rodríguez (CC 1075456789)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Franja de Verificación:</label>
+                            <select id="form-franja" required class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-sena-green focus:bg-white font-semibold">
+                                <option value="MANANA">MAÑANA (Apertura)</option>
+                                <option value="TARDE">TARDE (Cambio de Turno)</option>
+                                <option value="NOCHE">NOCHE (Cierre de Centro)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Fecha de Registro:</label>
+                            <input type="date" id="form-fecha" required class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-sena-green focus:bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Buscador rápido de Placa SENA -->
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3">
+                        <div class="relative w-full sm:w-80">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-barcode"></i>
+                            </span>
+                            <input type="text" id="filtro-placa-check" oninput="filtrarItemsCheck()" placeholder="Filtrar por Placa o Descripción..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sena-green">
+                        </div>
+                        <div class="text-xs text-slate-500 font-medium">
+                            Constatando: <strong id="lbl-conteo-check" class="text-slate-800">0</strong> elementos
+                        </div>
+                    </div>
+
+                    <!-- Lista de Ítems a verificar -->
+                    <div class="border border-slate-200 rounded-xl overflow-hidden max-h-[460px] overflow-y-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                            <thead class="bg-slate-100 text-slate-600 font-semibold sticky top-0 z-10">
+                                <tr>
+                                    <th class="py-3 px-4">Placa SENA</th>
+                                    <th class="py-3 px-4">Descripción Bien</th>
+                                    <th class="py-3 px-4">Estado Constatado</th>
+                                    <th class="py-3 px-4 text-center">Novedad</th>
+                                    <th class="py-3 px-4 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-check-items" class="divide-y divide-slate-200 bg-white">
+                                <!-- Poblado dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Observaciones y Firma Digital -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Observaciones Generales de la Entrega:</label>
+                            <textarea id="form-observaciones" rows="3" placeholder="Estado del orden, iluminación, aseo, puertas aseguradas..." class="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sena-green"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Firma Digital / Certificación del Instructor:</label>
+                            <input type="text" id="form-firma" required placeholder="Ej: CarlosPerez_CC1075234567" class="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sena-green mb-2">
+                            <p class="text-[11px] text-slate-400 italic">Conforme a la Ley 734 de 2002 y Resolución 1378 de 2018, la firma certifica la veracidad de la verificación física del inventario.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end space-x-3 pt-2">
+                        <button type="button" onclick="cambiarTab('tab-dashboard')" class="px-5 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Cancelar</button>
+                        <button type="submit" class="px-6 py-2.5 rounded-lg bg-sena-green hover:bg-sena-darkGreen text-white text-xs font-bold shadow-md transition flex items-center">
+                            <i class="fa-solid fa-paper-plane mr-2"></i> Guardar y Emitir Acta
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 3: BIENES ASIGNADOS ================= -->
+        <section id="tab-inventario" class="space-y-6 hidden">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Relación de Bienes Asignados al Cuentadante</h2>
+                        <p class="text-xs text-slate-500">Cédula Cuentadante: <strong class="text-slate-700 font-mono">419527100000197</strong> | Formato SACB SENA</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" id="input-buscar-bienes" oninput="filtrarCatalogoBienes()" placeholder="Buscar por placa, tipo..." class="pl-9 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sena-green">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-4 border border-slate-200 rounded-xl">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold">
+                            <tr>
+                                <th class="py-3 px-4">Regional</th>
+                                <th class="py-3 px-4">Centro</th>
+                                <th class="py-3 px-4">Módulo</th>
+                                <th class="py-3 px-4">Placa SENA</th>
+                                <th class="py-3 px-4">Descripción</th>
+                                <th class="py-3 px-4">Bodega / Ubicación</th>
+                                <th class="py-3 px-4 text-right">Valor Ingreso</th>
+                                <th class="py-3 px-4 text-center">Estado Físico</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-catalogo-bienes" class="divide-y divide-slate-200 bg-white">
+                            <!-- Poblado dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PESTAÑA 4: BITÁCORA DE NOVEDADES ================= -->
+        <section id="tab-novedades" class="space-y-6 hidden">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+                <div class="pb-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Bitácora de Novedades e Incidencias</h2>
+                        <p class="text-xs text-slate-500">Historial de daños, faltantes o traslados reportados en el ambiente</p>
+                    </div>
+                    <span id="badge-total-novedades" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">0 Novedades</span>
+                </div>
+
+                <div id="contenedor-novedades" class="mt-4 space-y-3">
+                    <!-- Cards de novedades -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal para Reportar Novedad en un Bien Específico -->
+    <div id="modal-novedad" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400"></i> Registrar Novedad en Bien
+                </h3>
+                <button onclick="cerrarModalNovedad()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-xs">
+                <div>
+                    <label class="font-semibold text-slate-600 block">Bien Seleccionado:</label>
+                    <div id="modal-bien-desc" class="font-bold text-slate-900 text-sm mt-0.5">--</div>
+                    <div id="modal-bien-placa" class="text-slate-500 font-mono">Placa: --</div>
+                </div>
+
+                <div>
+                    <label class="font-semibold text-slate-700 block mb-1">Tipo de Incidencia:</label>
+                    <select id="modal-tipo-novedad" class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-sena-green font-medium">
+                        <option value="FALLA_FUNCIONAL">Falla Funcional / No enciende</option>
+                        <option value="DANO_FISICO">Daño Físico / Ruptura</option>
+                        <option value="FALTANTE">Elemento Faltante / No Localizado</option>
+                        <option value="ELEMENTO_SOBRANTE">Elemento Ajeno / Sobrante</option>
+                        <option value="OTRO">Otro tipo de novedad</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-semibold text-slate-700 block mb-1">Severidad:</label>
+                    <select id="modal-severidad" class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-sena-green">
+                        <option value="BAJA">Baja (Detalle cosmético o menor)</option>
+                        <option value="MEDIA" selected>Media (Afecta parcialmente la formación)</option>
+                        <option value="ALTA">Alta (Inhabilita el puesto de trabajo)</option>
+                        <option value="CRITICA">Crítica (Riesgo eléctrico o pérdida de bien mayor)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="font-semibold text-slate-700 block mb-1">Descripción del Daño / Incidencia:</label>
+                    <textarea id="modal-desc" rows="3" placeholder="Detalle qué ocurrió, número de puesto o causa aparente..." class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-sena-green"></textarea>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="cerrarModalNovedad()" class="px-4 py-2 border rounded-lg text-slate-600 hover:bg-slate-50">Cancelar</button>
+                    <button type="button" onclick="guardarNovedadEnItem()" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold">Asignar Novedad</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 transition-transform duration-300 flex items-center space-x-3 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white bg-slate-900 border border-slate-800">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message">Acción completada con éxito</span>
+    </div>
+
+    <!-- Script de lógica de la aplicación -->
+    <script>
+        // Estado en memoria
+        let bienesCatalogo = [];
+        let itemsVerificacion = [];
+        let itemSeleccionadoParaNovedad = null;
+        const AMBIENTE_ID = 1;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const hoy = new Date().toISOString().split('T')[0];
+            document.getElementById('form-fecha').value = hoy;
+            document.getElementById('fecha-actual-text').innerText = new Date().toLocaleDateString('es-CO', {
+                weekday: 'long', year: 'numeric', month: 'short', day: 'numeric'
+            });
+
+            cargarBienes();
+            cargarResumenDiario();
+        });
+
+        // Cambio de Pestañas
+        function cambiarTab(tabId) {
+            ['tab-dashboard', 'tab-verificacion', 'tab-inventario', 'tab-novedades'].forEach(id => {
+                const el = document.getElementById(id);
+                const btn = document.getElementById('btn-' + id);
+                if (id === tabId) {
+                    el.classList.remove('hidden');
+                    btn.classList.add('active');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    el.classList.add('hidden');
+                    btn.classList.remove('active');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+        }
+
+        // Carga de Bienes desde la API REST
+        async function cargarBienes() {
+            try {
+                const resp = await fetch(`/api/v1/ambientes/${AMBIENTE_ID}/bienes`);
+                if (resp.ok) {
+                    bienesCatalogo = await resp.json();
+                } else {
+                    console.warn('API error, cargando datos predeterminados del formato...');
+                    bienesCatalogo = obtenerBienesMock();
+                }
+            } catch (e) {
+                console.warn('Conexión local API fallback', e);
+                bienesCatalogo = obtenerBienesMock();
+            }
+
+            renderizarCatalogoBienes(bienesCatalogo);
+            inicializarItemsVerificacion();
+            document.getElementById('metric-total-bienes').innerText = bienesCatalogo.length;
+        }
+
+        // Carga del Resumen Diario (3 Franjas)
+        async function cargarResumenDiario() {
+            const fecha = document.getElementById('form-fecha').value;
+            try {
+                const resp = await fetch(`/api/v1/verificaciones/diario?ambienteId=${AMBIENTE_ID}&fecha=${fecha}`);
+                if (resp.ok) {
+                    const data = await resp.json();
+                    actualizarDashboardConResumen(data);
+                }
+            } catch (e) {
+                console.log('Error al consultar resumen diario:', e);
+            }
+        }
+
+        function actualizarDashboardConResumen(data) {
+            document.getElementById('metric-verificaciones-hoy').innerText = `${data.verificacionesRealizadas} / 3`;
+            document.getElementById('metric-novedades').innerText = data.totalNovedadesDelDia;
+
+            let conformesTotales = 0;
+            const novedadesList = [];
+
+            data.verificaciones.forEach(v => {
+                conformesTotales += v.bienesConformes;
+                const badge = document.getElementById(`badge-${v.franja}`);
+                const inst = document.getElementById(`inst-${v.franja}`);
+                const hora = document.getElementById(`hora-${v.franja}`);
+                const obs = document.getElementById(`obs-${v.franja}`);
+                const tot = document.getElementById(`tot-${v.franja}`);
+                const card = document.getElementById(`card-franja-${v.franja}`);
+
+                if (badge) {
+                    badge.innerText = 'Verificado';
+                    badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    card.className = 'border-2 border-emerald-400 rounded-xl p-5 bg-emerald-50/20 flex flex-col justify-between relative overflow-hidden';
+                }
+                if (inst) inst.innerText = v.instructorNombre;
+                if (hora) hora.innerText = new Date(v.horaInicio).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (obs) obs.innerText = v.observacionesGenerales || 'Sin observaciones';
+                if (tot) tot.innerText = `${v.bienesConNovedad} novedades`;
+
+                v.detalles.forEach(d => {
+                    if (d.tieneNovedad && d.novedad) {
+                        novedadesList.push({
+                            ...d.novedad,
+                            franja: v.franja,
+                            instructor: v.instructorNombre
+                        });
+                    }
+                });
+            });
+
+            document.getElementById('metric-conformes').innerText = conformesTotales > 0 ? conformesTotales : (bienesCatalogo.length);
+            renderizarBitacoraNovedades(novedadesList);
+        }
+
+        // Renderizado del Catálogo de Bienes
+        function renderizarCatalogoBienes(lista) {
+            const tbody = document.getElementById('tbody-catalogo-bienes');
+            tbody.innerHTML = '';
+
+            lista.forEach(b => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4 font-mono text-slate-500 font-semibold">41</td>
+                    <td class="py-2.5 px-4 text-slate-600">952710</td>
+                    <td class="py-2.5 px-4"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">${b.modulo || 'INVE'}</span></td>
+                    <td class="py-2.5 px-4 font-mono font-bold text-sena-navy"><i class="fa-solid fa-barcode text-slate-400 mr-1"></i>${b.placaSena}</td>
+                    <td class="py-2.5 px-4 font-semibold text-slate-800">${b.descripcion}</td>
+                    <td class="py-2.5 px-4 text-slate-500">${b.bodega}</td>
+                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-slate-900">${formatearMoneda(b.valorIngreso)}</td>
+                    <td class="py-2.5 px-4 text-center">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeColorEstado(b.estadoFisicoActual)}">
+                            ${b.estadoFisicoActual}
+                        </span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filtrarCatalogoBienes() {
+            const query = document.getElementById('input-buscar-bienes').value.toLowerCase();
+            const filtrados = bienesCatalogo.filter(b => 
+                b.placaSena.toLowerCase().includes(query) ||
+                b.descripcion.toLowerCase().includes(query) ||
+                b.bodega.toLowerCase().includes(query)
+            );
+            renderizarCatalogoBienes(filtrados);
+        }
+
+        // Inicialización de Ítems para la verificación
+        function inicializarItemsVerificacion() {
+            itemsVerificacion = bienesCatalogo.map(b => ({
+                bienId: b.id,
+                placaSena: b.placaSena,
+                descripcion: b.descripcion,
+                estadoConstatado: 'BUENO',
+                tieneNovedad: false,
+                novedad: null
+            }));
+            renderizarItemsCheck(itemsVerificacion);
+        }
+
+        function renderizarItemsCheck(items) {
+            const tbody = document.getElementById('tbody-check-items');
+            tbody.innerHTML = '';
+            document.getElementById('lbl-conteo-check').innerText = items.length;
+
+            items.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = item.tieneNovedad ? 'bg-amber-50/60' : 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4 font-mono font-bold text-slate-800">${item.placaSena}</td>
+                    <td class="py-2.5 px-4 font-medium text-slate-700">${item.descripcion}</td>
+                    <td class="py-2.5 px-4">
+                        <select onchange="cambiarEstadoItem(${index}, this.value)" class="text-xs border rounded p-1.5 font-semibold ${item.estadoConstatado === 'BUENO' ? 'text-emerald-700 border-emerald-300 bg-emerald-50' : 'text-amber-700 border-amber-300 bg-amber-50'}">
+                            <option value="BUENO" ${item.estadoConstatado === 'BUENO' ? 'selected' : ''}>BUENO / CONFORME</option>
+                            <option value="REGULAR" ${item.estadoConstatado === 'REGULAR' ? 'selected' : ''}>REGULAR</option>
+                            <option value="MALO" ${item.estadoConstatado === 'MALO' ? 'selected' : ''}>MALO / AVERIADO</option>
+                            <option value="NO_LOCALIZADO" ${item.estadoConstatado === 'NO_LOCALIZADO' ? 'selected' : ''}>FALTANTE</option>
+                        </select>
+                    </td>
+                    <td class="py-2.5 px-4 text-center">
+                        ${item.tieneNovedad 
+                            ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800" title="${item.novedad ? item.novedad.descripcion : ''}">
+                                 <i class="fa-solid fa-triangle-exclamation mr-1"></i> ${item.novedad ? item.novedad.tipoNovedad : 'Reportada'}
+                               </span>`
+                            : `<span class="text-slate-400 font-medium text-[11px]">Sin novedad</span>`
+                        }
+                    </td>
+                    <td class="py-2.5 px-4 text-right">
+                        ${item.tieneNovedad 
+                            ? `<button type="button" onclick="quitarNovedad(${index})" class="text-xs text-rose-600 hover:text-rose-800 font-semibold">Quitar</button>`
+                            : `<button type="button" onclick="abrirModalNovedad(${index})" class="text-xs bg-slate-100 hover:bg-amber-100 hover:text-amber-800 px-2 py-1 rounded text-slate-600 font-semibold transition">
+                                 <i class="fa-solid fa-flag mr-1"></i> Novedad
+                               </button>`
+                        }
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function marcarTodosConformes() {
+            itemsVerificacion.forEach(it => {
+                it.estadoConstatado = 'BUENO';
+                it.tieneNovedad = false;
+                it.novedad = null;
+            });
+            renderizarItemsCheck(itemsVerificacion);
+            mostrarToast('Todos los elementos se han marcado como CONFORMES', 'success');
+        }
+
+        function cambiarEstadoItem(index, nuevoEstado) {
+            itemsVerificacion[index].estadoConstatado = nuevoEstado;
+            if (nuevoEstado !== 'BUENO' && !itemsVerificacion[index].tieneNovedad) {
+                abrirModalNovedad(index);
+            } else if (nuevoEstado === 'BUENO') {
+                itemsVerificacion[index].tieneNovedad = false;
+                itemsVerificacion[index].novedad = null;
+                renderizarItemsCheck(itemsVerificacion);
+            }
+        }
+
+        function abrirModalNovedad(index) {
+            itemSeleccionadoParaNovedad = index;
+            const item = itemsVerificacion[index];
+            document.getElementById('modal-bien-desc').innerText = item.descripcion;
+            document.getElementById('modal-bien-placa').innerText = 'Placa SENA: ' + item.placaSena;
+            document.getElementById('modal-desc').value = '';
+            document.getElementById('modal-novedad').classList.remove('hidden');
+        }
+
+        function cerrarModalNovedad() {
+            document.getElementById('modal-novedad').classList.add('hidden');
+            itemSeleccionadoParaNovedad = null;
+        }
+
+        function guardarNovedadEnItem() {
+            if (itemSeleccionadoParaNovedad === null) return;
+            const tipo = document.getElementById('modal-tipo-novedad').value;
+            const severidad = document.getElementById('modal-severidad').value;
+            const desc = document.getElementById('modal-desc').value.trim();
+
+            if (!desc) {
+                alert('Por favor ingrese el detalle o descripción de la novedad.');
+                return;
+            }
+
+            itemsVerificacion[itemSeleccionadoParaNovedad].tieneNovedad = true;
+            itemsVerificacion[itemSeleccionadoParaNovedad].novedad = {
+                tipoNovedad: tipo,
+                severidad: severidad,
+                descripcion: desc
+            };
+
+            if (itemsVerificacion[itemSeleccionadoParaNovedad].estadoConstatado === 'BUENO') {
+                itemsVerificacion[itemSeleccionadoParaNovedad].estadoConstatado = (tipo === 'FALTANTE') ? 'NO_LOCALIZADO' : 'MALO';
+            }
+
+            cerrarModalNovedad();
+            renderizarItemsCheck(itemsVerificacion);
+            mostrarToast('Novedad vinculada al bien exitosamente', 'info');
+        }
+
+        function quitarNovedad(index) {
+            itemsVerificacion[index].tieneNovedad = false;
+            itemsVerificacion[index].novedad = null;
+            itemsVerificacion[index].estadoConstatado = 'BUENO';
+            renderizarItemsCheck(itemsVerificacion);
+            mostrarToast('Novedad retirada del bien', 'info');
+        }
+
+        function filtrarItemsCheck() {
+            const query = document.getElementById('filtro-placa-check').value.toLowerCase();
+            const filtrados = itemsVerificacion.filter(it => 
+                it.placaSena.toLowerCase().includes(query) ||
+                it.descripcion.toLowerCase().includes(query)
+            );
+            renderizarItemsCheck(filtrados);
+        }
+
+        function seleccionarFranjaParaRegistro(franja) {
+            document.getElementById('form-franja').value = franja;
+            cambiarTab('tab-verificacion');
+        }
+
+        function abrirNuevaVerificacion() {
+            cambiarTab('tab-verificacion');
+        }
+
+        // Envío de la Verificación al Servidor
+        async function enviarVerificacion(e) {
+            e.preventDefault();
+
+            const instructorId = parseInt(document.getElementById('form-instructor').value);
+            const franja = document.getElementById('form-franja').value;
+            const fecha = document.getElementById('form-fecha').value;
+            const obs = document.getElementById('form-observaciones').value;
+            const firma = document.getElementById('form-firma').value;
+
+            const payload = {
+                ambienteId: AMBIENTE_ID,
+                instructorId: instructorId,
+                fecha: fecha,
+                franja: franja,
+                observacionesGenerales: obs,
+                firmaDigitalInstructor: firma,
+                items: itemsVerificacion.map(it => ({
+                    bienId: it.bienId,
+                    placaSena: it.placaSena,
+                    estadoConstatado: it.estadoConstatado,
+                    tieneNovedad: it.tieneNovedad,
+                    novedad: it.tieneNovedad ? it.novedad : null
+                }))
+            };
+
+            try {
+                const resp = await fetch('/api/v1/verificaciones', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (resp.ok) {
+                    const result = await resp.json();
+                    mostrarToast(`¡Verificación de Franja ${franja} registrada con éxito!`, 'success');
+                    await cargarResumenDiario();
+                    cambiarTab('tab-dashboard');
+                } else {
+                    const err = await resp.json();
+                    mostrarToast(err.detail || 'Conflicto o error al registrar verificación', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                mostrarToast('Error de comunicación con el servidor', 'error');
+            }
+        }
+
+        // Renderizado de Bitácora de Novedades
+        function renderizarBitacoraNovedades(novedades) {
+            const cont = document.getElementById('contenedor-novedades');
+            document.getElementById('badge-total-novedades').innerText = `${novedades.length} Novedades`;
+
+            if (novedades.length === 0) {
+                cont.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-circle-check text-4xl text-emerald-400 mb-3"></i>
+                        <p class="text-sm font-semibold text-slate-600">No hay novedades registradas en el ambiente</p>
+                        <p class="text-xs">Todos los bienes del ambiente se encuentran conformes y operativos.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            cont.innerHTML = '';
+            novedades.forEach(nov => {
+                const div = document.createElement('div');
+                div.className = 'border-l-4 border-amber-500 bg-amber-50/40 p-4 rounded-r-xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs';
+                div.innerHTML = `
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-slate-800 text-sm font-mono">${nov.placaSena}</span>
+                            <span class="px-2 py-0.5 rounded font-bold text-[10px] bg-amber-200 text-amber-900">${nov.tipoNovedad}</span>
+                            <span class="px-2 py-0.5 rounded font-bold text-[10px] ${badgeColorSeveridad(nov.severidad)}">${nov.severidad}</span>
+                            <span class="text-slate-400">• Franja: ${nov.franja || 'TARDE'}</span>
+                        </div>
+                        <p class="mt-1 text-slate-700 font-medium">${nov.descripcion}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-solid fa-user-pen mr-1"></i>Reportado por: ${nov.instructor || 'Instructor del Turno'}</p>
+                    </div>
+                    <div>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                            ${nov.estadoSolucion || 'ABIERTA'}
+                        </span>
+                    </div>
+                `;
+                cont.appendChild(div);
+            });
+        }
+
+        // Utilidades UI
+        function formatearMoneda(val) {
+            return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(val);
+        }
+
+        function badgeColorEstado(est) {
+            switch(est) {
+                case 'BUENO': return 'bg-emerald-100 text-emerald-800';
+                case 'REGULAR': return 'bg-yellow-100 text-yellow-800';
+                case 'MALO': return 'bg-rose-100 text-rose-800';
+                case 'NO_LOCALIZADO': return 'bg-purple-100 text-purple-800';
+                default: return 'bg-slate-100 text-slate-800';
+            }
+        }
+
+        function badgeColorSeveridad(sev) {
+            switch(sev) {
+                case 'CRITICA': return 'bg-rose-600 text-white';
+                case 'ALTA': return 'bg-rose-100 text-rose-800';
+                case 'MEDIA': return 'bg-amber-100 text-amber-800';
+                case 'BAJA': return 'bg-blue-100 text-blue-800';
+                default: return 'bg-slate-100 text-slate-800';
+            }
+        }
+
+        function mostrarToast(msg, tipo = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = msg;
+            if (tipo === 'success') {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else if (tipo === 'error') {
+                toastIcon.className = 'fa-solid fa-circle-xmark text-rose-400 text-base';
+            } else {
+                toastIcon.className = 'fa-solid fa-circle-info text-blue-400 text-base';
+            }
+
+            toast.classList.remove('translate-y-24');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24');
+            }, 3500);
+        }
+
+        // Datos de Bienes del PDF para contingencia
+        function obtenerBienesMock() {
+            return [
+                { id: 1, placaSena: "10104118696", descripcion: "SILLA", modulo: "INVE", bodega: "DESPACHO DIRECCION", valorIngreso: 601092.44, estadoFisicoActual: "BUENO" },
+                { id: 2, placaSena: "10104118779", descripcion: "ESCRITORIO", modulo: "INVE", bodega: "DESPACHO DIRECCION", valorIngreso: 884958.00, estadoFisicoActual: "BUENO" },
+                { id: 3, placaSena: "10104118826", descripcion: "LOCKER", modulo: "INVE", bodega: "DESPACHO DIRECCION", valorIngreso: 973109.00, estadoFisicoActual: "BUENO" },
+                { id: 4, placaSena: "10104118894", descripcion: "CPU INTEGRADA CON MONITOR", modulo: "INVE", bodega: "DESPACHO DIRECCION", valorIngreso: 3373931.00, estadoFisicoActual: "BUENO" },
+                { id: 5, placaSena: "1001102292", descripcion: "TABLET", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 729900.00, estadoFisicoActual: "BUENO" },
+                { id: 6, placaSena: "101001130405", descripcion: "COMPUTADOR PORTATIL", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 10774109.24, estadoFisicoActual: "BUENO" },
+                { id: 7, placaSena: "101001134771", descripcion: "TABLETA DIGITALIZADORA", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 1691960.50, estadoFisicoActual: "BUENO" },
+                { id: 8, placaSena: "95271022764", descripcion: "AIRE ACONDICIONADO", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 2220000.00, estadoFisicoActual: "BUENO" },
+                { id: 9, placaSena: "95271024562", descripcion: "CPU", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 5764590.00, estadoFisicoActual: "BUENO" },
+                { id: 10, placaSena: "95271024563", descripcion: "MONITOR", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 1108575.00, estadoFisicoActual: "BUENO" },
+                { id: 11, placaSena: "95271024564", descripcion: "TECLADO", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 369525.00, estadoFisicoActual: "BUENO" },
+                { id: 12, placaSena: "95271024565", descripcion: "MOUSE", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 147810.00, estadoFisicoActual: "BUENO" },
+                { id: 13, placaSena: "95271026971", descripcion: "TABLERO", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 226178.24, estadoFisicoActual: "BUENO" },
+                { id: 14, placaSena: "952720897", descripcion: "UPS", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 7500000.00, estadoFisicoActual: "BUENO" },
+                { id: 15, placaSena: "952721694", descripcion: "PLATAFORMAS DE SIMULACION", modulo: "INVE", bodega: "CENTRO MULTISECTORIAL NORTE - HUILA", valorIngreso: 42450000.00, estadoFisicoActual: "BUENO" }
+            ];
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+-- V2: Semilla de datos reales extraída del formato de bienes SENA (Documento 419527100000197)
+
+INSERT INTO ambientes (id, codigo_cuentadante, nombre, regional_codigo, centro_codigo, centro_nombre, activo)
+VALUES (1, '419527100000197', 'AMBIENTE NTIC INDUSTRIA.V.02. 2023', '41', '952710', 'CENTRO MULTISECTORIAL NORTE - HUILA', TRUE);
+
+INSERT INTO instructores (id, documento_identidad, nombre_completo, correo_institucional, activo)
+VALUES 
+    (1, '1075234567', 'Carlos Alberto Pérez', 'cperez@sena.edu.co', TRUE),
+    (2, '1075890123', 'María Fernanda Gómez', 'mfgomez@sena.edu.co', TRUE),
+    (3, '1075456789', 'Juan Carlos Rodríguez', 'jcrodriguez@sena.edu.co', TRUE);
+
+-- Selección representativa de bienes del PDF oficial para pruebas y demostración
+INSERT INTO bienes (ambiente_id, placa_sena, descripcion, modulo, bodega, valor_ingreso, estado_fisico_actual)
+VALUES 
+    (1, '10104118696', 'SILLA', 'INVE', 'DESPACHO DIRECCION', 601092.44, 'BUENO'),
+    (1, '10104118779', 'ESCRITORIO', 'INVE', 'DESPACHO DIRECCION', 884958.00, 'BUENO'),
+    (1, '10104118826', 'LOCKER', 'INVE', 'DESPACHO DIRECCION', 973109.00, 'BUENO'),
+    (1, '10104118894', 'CPU INTEGRADA CON MONITOR', 'INVE', 'DESPACHO DIRECCION', 3373931.00, 'BUENO'),
+    (1, '1001102292', 'TABLET', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 729900.00, 'BUENO'),
+    (1, '101001130405', 'COMPUTADOR PORTATIL', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 10774109.24, 'BUENO'),
+    (1, '101001134771', 'TABLETA DIGITALIZADORA', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 1691960.50, 'BUENO'),
+    (1, '95271022764', 'AIRE ACONDICIONADO', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 2220000.00, 'BUENO'),
+    (1, '95271024562', 'CPU', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 5764590.00, 'BUENO'),
+    (1, '95271024563', 'MONITOR', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 1108575.00, 'BUENO'),
+    (1, '95271024564', 'TECLADO', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 369525.00, 'BUENO'),
+    (1, '95271024565', 'MOUSE', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 147810.00, 'BUENO'),
+    (1, '95271026971', 'TABLERO', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 226178.24, 'BUENO'),
+    (1, '952720897', 'UPS', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 7500000.00, 'BUENO'),
+    (1, '952721694', 'PLATAFORMAS DE SIMULACION', 'INVE', 'CENTRO MULTISECTORIAL NORTE - HUILA', 42450000.00, 'BUENO');
